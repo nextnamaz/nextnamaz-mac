@@ -9,8 +9,10 @@ mkdir -p build/screenshots
 # The times a person in Sweden sees.
 sudo systemsetup -settimezone Europe/Stockholm >/dev/null 2>&1 || sudo ln -sf /usr/share/zoneinfo/Europe/Stockholm /etc/localtime
 
-echo "== install with install.sh, from the zip just built"
-NEXTNAMAZ_ZIP="file://$PWD/build/NextNamaz.zip" NEXTNAMAZ_NO_OPEN=1 bash install.sh
+if [ -z "${ALREADY_INSTALLED:-}" ]; then
+  echo "== install with install.sh, from the zip just built"
+  NEXTNAMAZ_ZIP="file://$PWD/build/NextNamaz.zip" NEXTNAMAZ_NO_OPEN=1 bash install.sh
+fi
 APP=/Applications/NextNamaz.app
 codesign --verify --strict "$APP"
 echo "architectures: $(lipo -archs "$APP/Contents/MacOS/NextNamaz")"

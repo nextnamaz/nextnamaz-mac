@@ -43,3 +43,29 @@ jobs:
           gh release create "$GITHUB_REF_NAME" build/NextNamaz.zip \
             --title "NextNamaz $GITHUB_REF_NAME" \
             --notes "Install or update: \`curl -fsSL https://raw.githubusercontent.com/nextnamaz/nextnamaz-mac/main/install.sh | bash\`"
+
+  # After a release: a fresh Mac runs the install line from the README, as is.
+  install-line:
+    needs: mac
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: The install line from the README
+        run: curl -fsSL https://raw.githubusercontent.com/nextnamaz/nextnamaz-mac/main/install.sh | NEXTNAMAZ_NO_OPEN=1 bash
+      - name: The installed app is this release and shows a screen's times
+        env:
+          ALREADY_INSTALLED: '1'
+          TEST_SCREEN_LINK: ${{ secrets.TEST_SCREEN_LINK }}
+        run: |
+          installed="$(defaults read /Applications/NextNamaz.app/Contents/Info.plist CFBundleShortVersionString)"
+          echo "installed $installed, tag $GITHUB_REF_NAME"
+          [ "v$installed" = "$GITHUB_REF_NAME" ]
+          scripts/ci-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-line
+          path: |
+            build/screenshots/
+            build/app.log
