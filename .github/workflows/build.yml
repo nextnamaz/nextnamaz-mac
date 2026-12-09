@@ -1,0 +1,45 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Logic tests
+        run: swift test
+
+      - name: Build the app
+        run: scripts/build-app.sh
+
+      - name: Install it with install.sh and run it
+        env:
+          TEST_SCREEN_LINK: ${{ secrets.TEST_SCREEN_LINK }}
+        run: scripts/ci-smoke.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NextNamaz
+          path: |
+            build/NextNamaz.zip
+            build/screenshots/
+            build/app.log
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/NextNamaz.zip \
+            --title "NextNamaz $GITHUB_REF_NAME" \
+            --notes "Install or update: \`curl -fsSL https://raw.githubusercontent.com/nextnamaz/nextnamaz-mac/main/install.sh | bash\`"
