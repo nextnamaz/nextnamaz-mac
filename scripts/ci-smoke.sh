@@ -23,8 +23,9 @@ if [ -n "${TEST_SCREEN_LINK:-}" ]; then
 else
   echo "== screen: a stand-in server (no TEST_SCREEN_LINK secret here)"
   python3 scripts/stub-server.py &
-  sleep 1
-  LINK="http://localhost:3100/tv/00000000-0000-4000-8000-000000000000"
+  # Wait until it answers: python can take a few seconds to start on a busy runner.
+  for _ in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3100/api/screens/00000000-0000-4000-8000-000000000000/times && break; sleep 1; done
+  LINK="http://127.0.0.1:3100/tv/00000000-0000-4000-8000-000000000000"
 fi
 ID="$(printf '%s' "$LINK" | grep -oE '[0-9a-f-]{36}' | tail -1)"
 ORIGIN="$(printf '%s' "$LINK" | grep -oE '^https?://[^/]+')"
